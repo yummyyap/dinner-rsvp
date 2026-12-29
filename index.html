@@ -52,6 +52,7 @@ input[type=text],textarea{
 }
 textarea{min-height:88px;resize:vertical}
 :is(input,textarea,button):focus-visible,.date:focus-within:has(:focus-visible){outline:2px solid var(--text);outline-offset:2px}
+.hint{margin:-4px 0 8px;font-size:14px;color:var(--muted)}
 .dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .date{
   display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;text-align:center;
@@ -92,16 +93,18 @@ footer{margin-top:20px;text-align:center;font-size:13px;color:var(--muted)}
 
   <form class="card" id="form" novalidate>
     <div class="group">
-      <label class="label" for="name">出席名字</label>
-      <input type="text" id="name" maxlength="20" autocomplete="name" aria-describedby="nameError">
+      <label class="label" for="name">谁要来？</label>
+      <p class="hint" id="nameHint">名字都写上，别当隐藏款 👀</p>
+      <input type="text" id="name" maxlength="40" autocomplete="name" aria-describedby="nameHint nameError">
       <p class="error" id="nameError" role="alert" hidden>请填写名字</p>
     </div>
     <div class="group">
-      <label class="label" for="headcount">出席人数</label>
-      <input type="text" id="headcount" maxlength="10" autocomplete="off">
+      <label class="label" for="headcount">一共几位？</label>
+      <p class="hint" id="headcountHint">连你自己也要算哦～</p>
+      <input type="text" id="headcount" maxlength="10" autocomplete="off" aria-describedby="headcountHint">
     </div>
     <fieldset class="group" aria-describedby="datesError">
-      <legend class="label">能出席哪天？（可多选）</legend>
+      <legend class="label">哪天有空？（可以多选）</legend>
       <div class="dates">
         <label class="date"><input type="checkbox" name="dates" value="1-30"><b>30 Jan 2027</b><span>Sat</span></label>
         <label class="date"><input type="checkbox" name="dates" value="1-31"><b>31 Jan 2027</b><span>Sun</span></label>
@@ -110,15 +113,15 @@ footer{margin-top:20px;text-align:center;font-size:13px;color:var(--muted)}
       <p class="error" id="datesError" role="alert" hidden>请至少选一个日期</p>
     </fieldset>
     <div class="group">
-      <label class="label" for="note">Remark（选填）</label>
+      <label class="label" for="note">还有话要说？</label>
       <textarea id="note" maxlength="500" rows="3"></textarea>
     </div>
-    <button class="submit" id="submit" type="submit">提交</button>
+    <button class="submit" id="submit" type="submit">算我一份！</button>
   </form>
 
   <section class="card done" id="done" hidden>
     <div class="tick" aria-hidden="true">✅</div>
-    <h2 id="doneTitle" tabindex="-1">已收到！谢谢～</h2>
+    <h2 id="doneTitle" tabindex="-1">感wun!</h2>
     <p>最终日期定下来后，会再通知大家。</p>
     <button class="link" id="edit" type="button">改一下我的回复</button>
   </section>
@@ -167,7 +170,7 @@ footer{margin-top:20px;text-align:center;font-size:13px;color:var(--muted)}
     save(DRAFT, JSON.stringify(read()));
     if($('name').value.trim()) nameError(false);
     if(boxes.some(b => b.checked)) datesError(false);
-    if(!btn.disabled) btn.textContent = '提交';
+    if(!btn.disabled) btn.textContent = '算我一份！';
   });
 
   form.addEventListener('submit', async e => {
@@ -197,7 +200,7 @@ footer{margin-top:20px;text-align:center;font-size:13px;color:var(--muted)}
     } catch(err) {}
     clearTimeout(timer);
     btn.disabled = false;
-    btn.textContent = ok ? '提交' : '提交失败，请再试一次';
+    btn.textContent = ok ? '算我一份！' : '提交失败，请再试一次';
     if(!ok) return;
     save(DRAFT, JSON.stringify(read()));
     save(SUBMITTED, '1');
