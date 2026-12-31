@@ -64,6 +64,8 @@ textarea{min-height:88px;resize:vertical}
 .date b{font-size:14px;line-height:1.35;font-weight:600}
 .date span{font-size:12px;line-height:1.35;color:var(--muted)}
 .date:has(:checked){background:var(--selected);border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+.date.none{grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px;padding:12px}
+.date.none input{margin:0}
 .error{margin:8px 0 0;font-size:14px;font-weight:600}
 .error::before{content:"⚠ "}
 .submit{
@@ -99,7 +101,7 @@ footer{margin-top:20px;text-align:center;font-size:13px;color:var(--muted)}
       <input type="text" id="name" maxlength="40" autocomplete="name" aria-describedby="nameHint nameError">
       <p class="error" id="nameError" role="alert" hidden>请填写名字</p>
     </div>
-    <div class="group">
+    <div class="group" id="headcountGroup">
       <label class="label" for="headcount">一共几位？</label>
       <p class="hint" id="headcountHint">连你自己也要算哦～</p>
       <input type="text" id="headcount" maxlength="10" autocomplete="off" aria-describedby="headcountHint">
@@ -110,8 +112,9 @@ footer{margin-top:20px;text-align:center;font-size:13px;color:var(--muted)}
         <label class="date"><input type="checkbox" name="dates" value="1-30"><b>30 Jan 2027</b><span>Sat</span></label>
         <label class="date"><input type="checkbox" name="dates" value="1-31"><b>31 Jan 2027</b><span>Sun</span></label>
         <label class="date"><input type="checkbox" name="dates" value="2-1"><b>1 Feb 2027</b><span>Mon (Federal PH)</span></label>
+        <label class="date none"><input type="checkbox" name="dates" value="none" id="none"><b>这三天都不行 😭</b></label>
       </div>
-      <p class="error" id="datesError" role="alert" hidden>请至少选一个日期</p>
+      <p class="error" id="datesError" role="alert" hidden>请选日期，或选「这三天都不行」</p>
     </fieldset>
     <div class="group">
       <label class="label" for="note">还有话要说？</label>
@@ -153,6 +156,9 @@ footer{margin-top:20px;text-align:center;font-size:13px;color:var(--muted)}
     name: $('name').value, headcount: $('headcount').value,
     dates: boxes.filter(b => b.checked).map(b => b.value), note: $('note').value
   });
+  // "none" means no date works: no headcount needed, and it never mixes with real dates.
+  const idleLabel = () => $('none').checked ? '下次一定！' : '算我一份！';
+  function sync(){ $('headcountGroup').hidden = $('none').checked; if(!btn.disabled) btn.textContent = idleLabel(); }
   function showDone(yes){ form.hidden = yes; done.hidden = !yes; }
 
   try {
@@ -162,16 +168,19 @@ footer{margin-top:20px;text-align:center;font-size:13px;color:var(--muted)}
       boxes.forEach(b => { b.checked = (d.dates || []).includes(b.value); });
     }
   } catch(e) {}
+  sync();
   showDone(load(SUBMITTED) === '1');
 
   function nameError(bad){ $('nameError').hidden = !bad; $('name').setAttribute('aria-invalid', bad); }
   function datesError(bad){ $('datesError').hidden = !bad; }
 
-  form.addEventListener('input', () => {
+  form.addEventListener('input', e => {
+    if(e.target.name === 'dates' && e.target.checked)
+      boxes.forEach(b => { if((b.value === 'none') !== (e.target.value === 'none')) b.checked = false; });
     save(DRAFT, JSON.stringify(read()));
     if($('name').value.trim()) nameError(false);
     if(boxes.some(b => b.checked)) datesError(false);
-    if(!btn.disabled) btn.textContent = '算我一份！';
+    sync();
   });
 
   form.addEventListener('submit', async e => {
@@ -193,7 +202,7 @@ footer{margin-top:20px;text-align:center;font-size:13px;color:var(--muted)}
           'Content-Type': 'application/json', Prefer: 'return=minimal'
         },
         body: JSON.stringify({
-          guest_id: guestId, name, headcount: v.headcount.trim() || null,
+          guest_id: guestId, name, headcount: v.dates.includes('none') ? null : v.headcount.trim() || null,
           dates: v.dates, note: v.note.trim() || null
         })
       });
@@ -201,7 +210,7 @@ footer{margin-top:20px;text-align:center;font-size:13px;color:var(--muted)}
     } catch(err) {}
     clearTimeout(timer);
     btn.disabled = false;
-    btn.textContent = ok ? '算我一份！' : '提交失败，请再试一次';
+    btn.textContent = ok ? idleLabel() : '提交失败，请再试一次';
     if(!ok) return;
     save(DRAFT, JSON.stringify(read()));
     save(SUBMITTED, '1');
